@@ -1,19 +1,15 @@
-output "bucket_name" {
-  description = "Name of the S3 bucket"
-  value       = aws_s3_bucket.terraform_state.bucket
-}
 
-output "bucket_arn" {
-  description = "ARN of the S3 bucket"
-  value       = aws_s3_bucket.terraform_state.arn
-}
+# output "dynamodb_table_name" {
+#   description = "Name of the DynamoDB lock table"
+#   value       = aws_dynamodb_table.terraform_locks.name
+# }
 
-output "table_name" {
-  description = "Name of the DynamoDB table"
-  value       = aws_dynamodb_table.terraform_locks.name
-}
+# output "s3_bucket_name" {
+#   description = "The name of the S3 bucket"
+#   value       = var.bucket_name
+# }
 
-output "table_arn" {
-  description = "ARN of the DynamoDB table"
-  value       = aws_dynamodb_table.terraform_locks.arn
-}
+# output "s3_bucket_url" {
+#   description = "Regional URL of the S3 bucket"
+#   value       = "https://${var.bucket_name}.s3.amazonaws.com"
+# }
