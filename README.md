@@ -166,6 +166,15 @@ Deploys ArgoCD for GitOps continuous delivery:
 - **Application Management**: GitOps-based deployments
 - **Custom Applications**: Support for additional Helm charts
 
+### rds Module
+Creates AWS RDS database instances with support for both standard RDS and Aurora clusters:
+- **Standard RDS**: Single instance PostgreSQL/MySQL databases
+- **Aurora Cluster**: High-availability cluster with writer and reader instances
+- **Security Groups**: Automatic security group creation with VPC integration
+- **Subnet Groups**: Database subnet group for private network placement
+- **Parameter Groups**: Custom database parameter configuration
+- **Backup & Recovery**: Configurable backup retention and snapshot options
+
 ## Configuration
 
 The project uses the following default values:
@@ -185,6 +194,132 @@ You must provide these variables in `terraform.tfvars`:
 github_pat      = "your-github-personal-access-token"
 github_user     = "your-github-username"
 github_repo_url = "https://github.com/your-username/your-repo"
+```
+
+## RDS Module Usage
+
+### Basic Usage Example
+```hcl
+module "rds" {
+  source = "./modules/rds"
+  
+  # Required variables
+  name                = "my-database"
+  db_name            = "myapp"
+  username           = "dbadmin"
+  password           = "secure-password-123"
+  vpc_id             = module.vpc.vpc_id
+  subnet_private_ids = module.vpc.private_subnet_ids
+  subnet_public_ids  = module.vpc.public_subnet_ids
+  vpc_cidr_block     = "10.0.0.0/16"
+  
+  # Optional: Use Aurora cluster instead of standard RDS
+  use_aurora = false
+  
+  # Database configuration
+  engine         = "postgres"
+  engine_version = "14.7"
+  instance_class = "db.t3.medium"
+  
+  # Storage and availability
+  allocated_storage = 20
+  multi_az         = false
+  publicly_accessible = false
+  
+  # Backup configuration
+  backup_retention_period = "7"
+  
+  tags = {
+    Environment = "production"
+    Project     = "myapp"
+  }
+}
+```
+
+### Aurora Cluster Example
+```hcl
+module "rds_aurora" {
+  source = "./modules/rds"
+  
+  name                = "my-aurora-cluster"
+  db_name            = "myapp"
+  username           = "dbadmin"
+  password           = "secure-password-123"
+  vpc_id             = module.vpc.vpc_id
+  subnet_private_ids = module.vpc.private_subnet_ids
+  subnet_public_ids  = module.vpc.public_subnet_ids
+  vpc_cidr_block     = "10.0.0.0/16"
+  
+  # Enable Aurora cluster
+  use_aurora = true
+  
+  # Aurora-specific configuration
+  engine_cluster         = "aurora-postgresql"
+  engine_version_cluster = "15.3"
+  aurora_replica_count   = 2
+  
+  # Instance configuration
+  instance_class = "db.r6g.large"
+  
+  # Parameter group configuration
+  parameter_group_family_aurora = "aurora-postgresql15"
+  
+  backup_retention_period = "14"
+  
+  tags = {
+    Environment = "production"
+    Project     = "myapp"
+    Type        = "aurora"
+  }
+}
+```
+
+### RDS Module Variables
+
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `name` | string | - | **Required.** Name of the RDS instance or Aurora cluster |
+| `db_name` | string | - | **Required.** Name of the database to create |
+| `username` | string | - | **Required.** Master username for the database |
+| `password` | string | - | **Required.** Master password for the database (sensitive) |
+| `vpc_id` | string | - | **Required.** VPC ID where the database will be created |
+| `subnet_private_ids` | list(string) | - | **Required.** List of private subnet IDs for database placement |
+| `subnet_public_ids` | list(string) | - | **Required.** List of public subnet IDs |
+| `vpc_cidr_block` | string | - | **Required.** CIDR block of the VPC |
+| `use_aurora` | bool | false | Whether to create Aurora cluster instead of standard RDS |
+| `engine` | string | "postgres" | Database engine for standard RDS (postgres, mysql, etc.) |
+| `engine_cluster` | string | "aurora-postgresql" | Database engine for Aurora cluster |
+| `engine_version` | string | "14.7" | Engine version for standard RDS |
+| `engine_version_cluster` | string | "15.3" | Engine version for Aurora cluster |
+| `instance_class` | string | "db.t3.medium" | Instance class for database instances |
+| `allocated_storage` | number | 20 | Storage size in GB (standard RDS only) |
+| `aurora_replica_count` | number | 1 | Number of Aurora read replicas |
+| `aurora_instance_count` | number | 2 | Total Aurora instances (1 primary + replicas) |
+| `publicly_accessible` | bool | false | Whether database is publicly accessible |
+| `multi_az` | bool | false | Enable Multi-AZ deployment for high availability |
+| `backup_retention_period` | string | "" | Backup retention period in days |
+| `parameter_group_family_rds` | string | "postgres15" | Parameter group family for standard RDS |
+| `parameter_group_family_aurora` | string | "aurora-postgresql15" | Parameter group family for Aurora |
+| `parameters` | map(string) | {} | Custom database parameters |
+| `tags` | map(string) | {} | Tags to apply to all resources |
+
+### Changing Database Configuration
+
+#### Change Database Engine
+To switch between different database engines:
+
+**PostgreSQL to MySQL (Standard RDS):**
+```hcl
+engine                      = "mysql"
+engine_version             = "8.0.35"
+parameter_group_family_rds = "mysql8.0"
+```
+
+**PostgreSQL to MySQL (Aurora):**
+```hcl
+engine_cluster                = "aurora-mysql"
+engine_version_cluster        = "8.0.mysql_aurora.3.02.0"
+parameter_group_family_aurora = "aurora-mysql8.0"
 ```
 
 ## Important Notes

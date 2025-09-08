@@ -91,3 +91,36 @@ module "argo_cd" {
   chart_version = "5.46.4"
   depends_on    = [module.eks]
 }
+
+# RDS Module
+module "rds" {
+  source = "./modules/rds"
+  
+  # Required variables
+  name                = "my-database"
+  db_name            = "myapp"
+  username           = "dbadmin"
+  password           = "SecurePassword123!"
+  vpc_id             = module.vpc.vpc_id
+  subnet_private_ids = module.vpc.private_subnets
+  subnet_public_ids  = module.vpc.public_subnets
+  vpc_cidr_block     = "10.0.0.0/16"
+  
+  # Database configuration
+  engine         = "postgres"
+  engine_version = "14.7"
+  instance_class = "db.t3.micro"  # Small instance for testing
+  
+  # Storage and availability
+  allocated_storage = 20
+  multi_az         = false
+  publicly_accessible = false
+  
+  # Backup configuration
+  backup_retention_period = "7"
+  
+  tags = {
+    Environment = "development"
+    Project     = "goit-devops"
+  }
+}
