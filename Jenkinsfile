@@ -17,9 +17,16 @@ spec:
         - sleep
       args:
         - 99d
+    - name: git
+      image: alpine/git
+      command:
+        - sleep
+      args:
+        - 99d
 """
     }
   }
+
   environment {
     ECR_REGISTRY = "804054839611.dkr.ecr.eu-central-1.amazonaws.com"
     IMAGE_NAME   = "ecr-repo-18062025214500"
@@ -43,20 +50,23 @@ spec:
         }
       }
     }
+
     stage('Update Chart Tag in Git') {
       steps {
         container('git') {
           withCredentials([usernamePassword(credentialsId: 'github-token', usernameVariable: ${github_user}, passwordVariable: ${github_pat})]) {
             sh '''
               git clone https://${github_user}:${github_pat}@github.com/${github_user}/devops.git
-              git checkout -b lesson-7
+              git checkout -b lesson-8-9
               cd devops/charts/django-app
               sed -i "s/tag: .*/tag: $IMAGE_TAG/" values.yaml
+
               git config user.email "$COMMIT_EMAIL"
               git config user.name "$COMMIT_NAME"
+
               git add values.yaml
               git commit -m "Update image tag to $IMAGE_TAG"
-              git push origin lesson-7
+              git push origin lesson-8-9
             '''
           }
         }

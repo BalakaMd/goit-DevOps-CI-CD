@@ -251,6 +251,74 @@ After successful deployment, you'll get:
    - Ensure GitHub PAT has repository write permissions
    - Check Jenkins credentials configuration
 
+## How to Use This Infrastructure
+
+### How to Apply Terraform
+
+1. **Initialize Terraform workspace**:
+   ```bash
+   terraform init
+   ```
+
+2. **Create terraform.tfvars file** with your GitHub credentials:
+   ```hcl
+   github_pat      = "your-github-personal-access-token"
+   github_user     = "your-github-username"
+   github_repo_url = "https://github.com/your-username/your-repo"
+   ```
+
+3. **Plan and apply infrastructure**:
+   ```bash
+   terraform plan
+   terraform apply
+   ```
+
+4. **Configure kubectl** to access the EKS cluster:
+   ```bash
+   aws eks update-kubeconfig --region us-east-1 --name eks-cluster-msolonin
+   ```
+
+### How to Check Jenkins Jobs
+
+1. **Access Jenkins UI**:
+   ```bash
+   # Get Jenkins admin password
+   kubectl get secret --namespace jenkins jenkins -o jsonpath="{.data.jenkins-admin-password}" | base64 --decode
+   
+   # Port forward to access Jenkins UI
+   kubectl port-forward --namespace jenkins svc/jenkins 8080:8080
+   ```
+
+2. **Open Jenkins** in browser at `http://localhost:8080`
+   - Username: `admin`
+   - Password: (from step 1)
+
+3. **Monitor job execution**:
+   - View job status in Jenkins dashboard
+   - Check build logs for detailed information
+   - Monitor pipeline stages: Build → Push to ECR → Update Git repository
+
+### How to View Results in Argo CD
+
+1. **Access ArgoCD UI**:
+   ```bash
+   # Get ArgoCD admin password
+   kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+   
+   # Port forward to access ArgoCD UI
+   kubectl port-forward svc/argocd-server -n argocd 8081:443
+   ```
+
+2. **Open ArgoCD** in browser at `https://localhost:8081`
+   - Username: `admin`
+   - Password: (from step 1)
+
+3. **Monitor deployments**:
+   - View application status and health
+   - Check sync status with Git repository
+   - Monitor deployment history and rollbacks
+   - View Kubernetes resources deployed by ArgoCD
+
 ## Next Steps
 
 1. **Populate Helm Charts**: Add your application manifests to `charts/django-app/`
